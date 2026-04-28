@@ -1,0 +1,44 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.venv/
+env/
+venv/
+ENV/
+
+# Data and Models (Very important for ML projects)
+
+models/
+outputs/
+runs/
+checkpoint-*/
+*.pt
+*.bin
+*.safetensors
+*.gguf
+
+# uv
+.uv/
+
+# OS and IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+
+# Notebooks
+.ipynb_checkpoints
+
+#uncategorized
+references/
+CLAUDE.md
+GEMINI.md
+.claude
+.vscode
+uv.lock
+.python-version
+

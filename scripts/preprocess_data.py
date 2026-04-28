@@ -1,47 +1,80 @@
-import os
+"""
+preprocess_data.py
+------------------
+Downloads the BANKING77 train/test CSVs and applies text normalisation.
+
+Usage:
+    python scripts/preprocess_data.py \
+        --train_url <url> \
+        --test_url  <url> \
+        --output_dir sample_data
+"""
+
+import argparse
+import re
 import urllib.request
+from pathlib import Path
+
 import pandas as pd
 
-def download_datasets():
-    # Define the download URLs
-    train_url = "https://raw.githubusercontent.com/PolyAI-LDN/task-specific-datasets/master/banking_data/train.csv"
-    test_url = "https://raw.githubusercontent.com/PolyAI-LDN/task-specific-datasets/master/banking_data/test.csv"
-    
-    # Define the target directory where the datasets will be saved
-    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    data_dir = os.path.join(project_root, "data")
-    os.makedirs(data_dir, exist_ok=True)
-    
-    # Download train.csv
-    train_path = os.path.join(data_dir, "train.csv")
-    if not os.path.exists(train_path):
-        print(f"Downloading train data to {train_path}...")
-        urllib.request.urlretrieve(train_url, train_path)
-        print("train.csv downloaded successfully!")
-    
-    # Download test.csv
-    test_path = os.path.join(data_dir, "test.csv")
-    if not os.path.exists(test_path):
-        print(f"Downloading test data to {test_path}...")
-        urllib.request.urlretrieve(test_url, test_path)
-        print("test.csv downloaded successfully!")
+# ── Default URLs ───────────────────────────────────────────────────────────────
+_BASE = "https://raw.githubusercontent.com/PolyAI-LDN/task-specific-datasets/master/banking_data"
+DEFAULT_TRAIN_URL = f"{_BASE}/train.csv"
+DEFAULT_TEST_URL  = f"{_BASE}/test.csv"
 
-def strip_quotes_from_csv_text():
-    """Strip leading/trailing double quotes from the 'text' column in train.csv and test.csv."""
-    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    data_dir = os.path.join(project_root, "data")
 
-    filename = 'train.csv'
-    file_path = os.path.join(data_dir, filename)
-    if os.path.exists(file_path):
-        print(f"Stripping quotes from {file_path}...")
-        df = pd.read_csv(file_path)
-        df['text'] = df['text'].str.strip('"')
-        df.to_csv(file_path, index=False)
-        print(f"Done: removed double quotes from 'text' column in {filename}!")
-    else:
-        print(f"Warning: Could not find {file_path}, skipping.")
+def download(url: str, dest: Path) -> None:
+    """Download *url* to *dest* if it doesn't already exist."""
+    if dest.exists():
+        print(f"[skip] {dest} already exists.")
+        return
+    print(f"[download] {url} → {dest}")
+    urllib.request.urlretrieve(url, dest)
+
+
+def clean_text(series: pd.Series) -> pd.Series:
+    """
+    Apply text normalisation steps:
+      1. Strip surrounding quotation marks
+      2. Lowercase
+      3. Collapse multiple whitespace characters into one
+      4. Remove consecutive duplicate punctuation (e.g. '???' → '?')
+    """
+    return (
+        series
+        .str.strip('"')
+        .str.lower()
+        .str.replace(r'\s+', ' ', regex=True)
+        .str.strip()
+        .apply(
+            lambda x: re.sub(r'([^\w\s])\1+', r'\1', x)
+            if isinstance(x, str) else x
+        )
+    )
+
+
+def preprocess(input_path: Path, output_path: Path) -> None:
+    """Load CSV at *input_path*, clean the `text` column, write to *output_path*."""
+    df = pd.read_csv(input_path)
+    df['text'] = clean_text(df['text'])
+    df.to_csv(output_path, index=False)
+    print(f"[done] {len(df):,} rows → {output_path}")
+
+
+def main(args: argparse.Namespace) -> None:
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    for url, name in [(args.train_url, "train.csv"), (args.test_url, "test.csv")]:
+        raw  = out_dir / f"raw_{name}"
+        dest = out_dir / name
+        download(url, raw)
+        preprocess(raw, dest)
+
 
 if __name__ == "__main__":
-    download_datasets()
-    #strip_quotes_from_csv_text()
+    parser = argparse.ArgumentParser(description="Download and preprocess BANKING77 data.")
+    parser.add_argument("--train_url",  default=DEFAULT_TRAIN_URL)
+    parser.add_argument("--test_url",   default=DEFAULT_TEST_URL)
+    parser.add_argument("--output_dir", default="sample_data")
+    main(parser.parse_args())

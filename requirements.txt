@@ -1,0 +1,12 @@
+torch>=2.3
+unsloth[kaggle-new] @ git+https://github.com/unslothai/unsloth.git
+xformers
+trl
+peft
+accelerate
+bitsandbytes
+datasets
+scikit-learn
+pandas
+tqdm
+pyyaml

@@ -1,0 +1,14 @@
+# ── Model ─────────────────────────────────────────────────────────────────────
+base_model: "unsloth/Qwen3.5-2B"
+model_checkpoint: "./results"   # path to saved LoRA adapter directory
+max_seq_length: 512
+load_in_4bit: false
+dtype: null
+
+# ── Inference ─────────────────────────────────────────────────────────────────
+max_new_tokens: 32              # intent labels are short — keep this small
+do_sample: false                # greedy decoding for deterministic output
+repetition_penalty: 1.1
+
+# ── Evaluation ────────────────────────────────────────────────────────────────
+test_file: "sample_data/test.csv"
